@@ -1,191 +1,186 @@
+
+const nome = document.querySelector("#nome");
+const nascimento = document.querySelector("#nascimento");
+const vinculo = document.querySelector("#vinculo");
+const turma = document.querySelector("#turma");
 const cep = document.querySelector("#cep");
 const logradouro = document.querySelector("#logradouro");
+const numero = document.querySelector("#numero");
+const complemento = document.querySelector("#complemento");
 const bairro = document.querySelector("#bairro");
 const cidade = document.querySelector("#cidade");
 const uf = document.querySelector("#uf");
+
+const formulario = document.querySelector("#formCadastro");
+const tabela = document.querySelector("#listaCadastros");
+const botao = document.querySelector("#btnCadastrar");
 const mensagemCep = document.querySelector("#mensagemCep");
+
+let cadastros = JSON.parse(localStorage.getItem("cadastros")) || [];
+
+let editando = false;
+let posicaoEdicao = 0;
+
+
+// BUSCAR CEP
 
 cep.addEventListener("blur", buscarCep);
 
 async function buscarCep() {
+    let valor = cep.value.replace(/\D/g, "");
 
-    const valorCep = cep.value.replace(/\D/g, "");
-
-    if (valorCep.length !== 8) {
-        mensagemCep.textContent = "Digite um CEP válido!";
+    if (valor.length != 8) {
+        mensagemCep.textContent = "CEP inválido!";
         return;
     }
 
-    mensagemCep.textContent = "Buscando endereço...";
-
     try {
-        const resposta = await fetch(
-            `https://viacep.com.br/ws/${valorCep}/json/`
-        );
-
-        const dados = await resposta.json();
+        let resposta = await fetch("https://viacep.com.br/ws/" + valor + "/json/");
+        let dados = await resposta.json();
 
         if (dados.erro) {
             mensagemCep.textContent = "CEP não encontrado!";
-            logradouro.value = "";
-            bairro.value = "";
-            cidade.value = "";
-            uf.value = "";
-            return;
+        } else {
+            logradouro.value = dados.logradouro;
+            bairro.value = dados.bairro;
+            cidade.value = dados.localidade;
+            uf.value = dados.uf;
+
+            mensagemCep.textContent = "Endereço encontrado!";
         }
 
-        logradouro.value = dados.logradouro;
-        bairro.value = dados.bairro;
-        cidade.value = dados.localidade;
-        uf.value = dados.uf;
-
-        mensagemCep.textContent = "Endereço encontrado!";
-
     } catch (erro) {
-        mensagemCep.textContent = "Erro ao consultar o CEP.";
-        console.log(erro);
+        mensagemCep.textContent = "Erro ao buscar CEP!";
     }
 }
 
-const formCadastro = document.querySelector("#formCadastro");
-const listaCadastros = document.querySelector("#listaCadastros");
 
-let cadastros = JSON.parse(localStorage.getItem("cadastros")) || [];
-
-let indiceEdicao = null;
+// MOSTRAR CADASTROS
 
 function mostrarCadastros() {
+    tabela.innerHTML = "";
 
-    listaCadastros.innerHTML = "";
+    cadastros.forEach(function(cadastro, i) {
+        let linha = tabela.insertRow();
 
-    cadastros.forEach(function(cadastro, indice) {
+        linha.insertCell().textContent = cadastro.nome;
+        linha.insertCell().textContent = cadastro.nascimento;
+        linha.insertCell().textContent = cadastro.vinculo;
+        linha.insertCell().textContent = cadastro.turma;
+        linha.insertCell().textContent = cadastro.cep;
+        linha.insertCell().textContent = cadastro.logradouro;
+        linha.insertCell().textContent = cadastro.numero;
+        linha.insertCell().textContent = cadastro.complemento;
+        linha.insertCell().textContent = cadastro.bairro;
+        linha.insertCell().textContent = cadastro.cidade;
+        linha.insertCell().textContent = cadastro.uf;
 
-        const linha = listaCadastros.insertRow();
+        let acoes = linha.insertCell();
 
-        const dados = [
-            cadastro.nome,
-            cadastro.nascimento,
-            cadastro.vinculo,
-            cadastro.turma,
-            cadastro.cep,
-            cadastro.logradouro,
-            cadastro.numero,
-            cadastro.complemento,
-            cadastro.bairro,
-            cadastro.cidade,
-            cadastro.uf
-        ];
+        let editar = document.createElement("button");
+        editar.textContent = "Editar";
+        editar.onclick = function() {
+            editarCadastro(i);
+        };
 
-        dados.forEach(function(dado) {
-            const celula = linha.insertCell();
-            celula.textContent = dado;
-        });
+        let excluir = document.createElement("button");
+        excluir.textContent = "Excluir";
+        excluir.onclick = function() {
+            excluirCadastro(i);
+        };
 
-        const celulaAcoes = linha.insertCell();
-
-        const botaoEditar = document.createElement("button");
-        botaoEditar.textContent = "Editar";
-        botaoEditar.type = "button";
-
-        botaoEditar.addEventListener("click", function() {
-            editarCadastro(indice);
-        });
-
-        celulaAcoes.appendChild(botaoEditar);
-
-        const botaoExcluir = document.createElement("button");
-        botaoExcluir.textContent = "Excluir";
-        botaoExcluir.type = "button";
-
-        botaoExcluir.addEventListener("click", function() {
-            excluirCadastro(indice);
-        });
-
-        celulaAcoes.appendChild(botaoExcluir);
-
+        acoes.appendChild(editar);
+        acoes.appendChild(excluir);
     });
-
 }
 
-function editarCadastro(indice) {
 
-    const cadastro = cadastros[indice];
+// CADASTRAR
 
-    document.querySelector("#nome").value = cadastro.nome;
-    document.querySelector("#nascimento").value = cadastro.nascimento;
-    document.querySelector("#vinculo").value = cadastro.vinculo;
-    document.querySelector("#turma").value = cadastro.turma;
-    cep.value = cadastro.cep;
-    logradouro.value = cadastro.logradouro;
-    document.querySelector("#numero").value = cadastro.numero;
-    document.querySelector("#complemento").value = cadastro.complemento;
-    bairro.value = cadastro.bairro;
-    cidade.value = cadastro.cidade;
-    uf.value = cadastro.uf;
-
-    indiceEdicao = indice;
-
-    document.querySelector("#btnCadastrar").textContent = "Salvar alterações";
-
-    formCadastro.scrollIntoView({ behavior: "smooth" });
-}
-
-function excluirCadastro(indice) {
-
-    const confirmar = confirm("Deseja realmente excluir este cadastro?");
-
-    if (confirmar) {
-
-        cadastros.splice(indice, 1);
-
-        localStorage.setItem("cadastros", JSON.stringify(cadastros));
-
-        mostrarCadastros();
-    }
-
-}
-
-mostrarCadastros();
-
-formCadastro.addEventListener("submit", function(event) {
-
+formulario.addEventListener("submit", function(event) {
     event.preventDefault();
 
-    const novoCadastro = {
+    if (nome.value == "" || nascimento.value == "" ||
+        vinculo.value == "" || turma.value == "" ||
+        cep.value == "" || logradouro.value == "" ||
+        numero.value == "" || bairro.value == "" ||
+        cidade.value == "" || uf.value == "") {
 
-        nome: document.querySelector("#nome").value,
-        nascimento: document.querySelector("#nascimento").value,
-        vinculo: document.querySelector("#vinculo").value,
-        turma: document.querySelector("#turma").value,
+        alert("Preencha os campos obrigatórios!");
+        return;
+    }
+
+    let cadastro = {
+        nome: nome.value,
+        nascimento: nascimento.value,
+        vinculo: vinculo.value,
+        turma: turma.value,
         cep: cep.value,
         logradouro: logradouro.value,
-        numero: document.querySelector("#numero").value,
-        complemento: document.querySelector("#complemento").value,
+        numero: numero.value,
+        complemento: complemento.value,
         bairro: bairro.value,
         cidade: cidade.value,
         uf: uf.value
-
     };
 
-    if (indiceEdicao === null) {
-
-        cadastros.push(novoCadastro);
-
+    if (editando == false) {
+        cadastros.push(cadastro);
     } else {
-
-        cadastros[indiceEdicao] = novoCadastro;
-
-        indiceEdicao = null;
-
-        document.querySelector("#btnCadastrar").textContent = "Cadastrar";
+        cadastros[posicaoEdicao] = cadastro;
+        editando = false;
+        botao.textContent = "Cadastrar";
     }
 
     localStorage.setItem("cadastros", JSON.stringify(cadastros));
 
     mostrarCadastros();
-
-    formCadastro.reset();
-
+    formulario.reset();
     mensagemCep.textContent = "";
-
 });
+
+
+// EDITAR
+
+function editarCadastro(i) {
+    let cadastro = cadastros[i];
+
+    nome.value = cadastro.nome;
+    nascimento.value = cadastro.nascimento;
+    vinculo.value = cadastro.vinculo;
+    turma.value = cadastro.turma;
+    cep.value = cadastro.cep;
+    logradouro.value = cadastro.logradouro;
+    numero.value = cadastro.numero;
+    complemento.value = cadastro.complemento;
+    bairro.value = cadastro.bairro;
+    cidade.value = cadastro.cidade;
+    uf.value = cadastro.uf;
+
+    editando = true;
+    posicaoEdicao = i;
+
+    botao.textContent = "Salvar alterações";
+}
+
+
+// EXCLUIR
+
+function excluirCadastro(i) {
+    if (confirm("Deseja realmente excluir?")) {
+        cadastros.splice(i, 1);
+
+        localStorage.setItem("cadastros", JSON.stringify(cadastros));
+
+        editando = false;
+        formulario.reset();
+        botao.textContent = "Cadastrar";
+
+        mostrarCadastros();
+    }
+}
+
+
+// INICIAR
+
+mostrarCadastros();
